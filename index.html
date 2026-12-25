@@ -33,6 +33,17 @@ nav button.on{color:var(--ink);border-bottom-color:var(--aka)}
 .stabs button.on .dot{opacity:.9}
 .dot.aka{background:var(--aka)}.dot.ki{background:var(--ki)}.dot.ao{background:var(--ao)}
 .onlyone{font-size:12.5px;color:var(--ink2);margin:14px 0 0}
+.gloss{background:var(--paper2);border:1px solid var(--rule);border-radius:3px;padding:14px 16px;margin:18px 0}
+.gloss h3{margin:0 0 8px}
+.gloss dl{margin:0;font-size:13px;line-height:1.75}
+.gloss dt{font-weight:700;margin-top:9px}
+.gloss dt:first-child{margin-top:0}
+.gloss dd{margin:1px 0 0;color:var(--ink2)}
+.gloss dd b{color:var(--ink)}
+.mini .j{font-size:11px;font-weight:700;margin-top:1px}
+.j.aka{color:var(--aka)}.j.ki{color:var(--ki)}.j.ao{color:var(--ao)}
+.lead{font-size:12.5px;color:var(--ink2);background:var(--paper);border-left:2px solid var(--rule);
+ padding:9px 12px;margin:16px 0 4px;line-height:1.75}
 .card{background:var(--paper2);border:1px solid var(--rule);border-radius:3px;padding:20px 18px;margin:18px 0}
 h2{font-family:var(--mincho);font-size:17px;margin:0 0 10px;letter-spacing:.03em}
 h3{font-family:var(--mincho);font-size:14.5px;margin:20px 0 8px;letter-spacing:.05em}
@@ -134,7 +145,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--rule);font-si
   .mini div{padding:7px 8px}
   .mini .l{line-height:1.5}
   .mini .v{font-size:17px;line-height:1.3}
-  .mini .d{line-height:1.4}
+  .mini .d{line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip}
   .state{font-size:14px;margin:6px 0 9px}
   .kpi{grid-template-columns:repeat(2,1fr)}
   .summary{font-size:17px}
@@ -164,6 +175,22 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--rule);font-si
   <div class="card">
     <p class="summary" id="sumTxt">読み込んでいます。</p>
     <p class="sumnote" id="sumNote"></p>
+  </div>
+  <div class="gloss">
+    <h3>言葉の意味</h3>
+    <dl>
+      <dt>見られた</dt>
+      <dd>Googleマップや検索で、<b>お店の情報が画面に出た回数</b>です。お店に来た人数ではありません。</dd>
+      <dt>動いた</dt>
+      <dd>それを見た人のうち、<b>サイトを見た・電話した・道順を調べた</b>人の数です。</dd>
+      <dt>サイトに行った割合</dt>
+      <dd>見られた数のうち、<b>サイトまで来た人の割合</b>。この画面でいちばん大事な数字です。
+          目安は <b>4%以上なら良い／2.5〜4%はふつう／2.5%未満は詰まり</b>。</dd>
+      <dt>順位</dt>
+      <dd>その言葉でGoogleマップを検索したとき、<b>上から何番目に出るか</b>。
+          探す人のほとんどは上の3つしか見ません。<b>3位までが青、10位までが黄、それより下は赤</b>。
+          20番目までに出てこないことを「圏外」と言います。</dd>
+    </dl>
   </div>
   <div id="cards"></div>
   <div class="card" id="trendCard" style="display:none">
@@ -210,9 +237,15 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--rule);font-si
 
 <section id="v-guide" class="hide">
   <div class="card guide">
+    <h2>はじめて見る方へ</h2>
+    <p>これは、お店を<b>Googleマップで探している人から、いまどう見えているか</b>をまとめた画面です。お店の売上や来客数ではありません。</p>
+    <p>見るところは2つだけです。<b>①お店に付いた色</b>（赤が、いちばん手を打つべきお店）と、<b>②その下の一文</b>（いま何が起きているか）。これだけで、どの店をどうすればいいかは伝わります。</p>
+    <p>数字の意味は「今の状態」の画面にある<b>「言葉の意味」</b>に書いてあります。<b>この画面は読むだけで、書き込みはできません。</b></p>
+
     <h2>はじめての方へ</h2>
     <p>このアプリは、お店のGoogleマップが <b>いまどういう状態か</b> を見えるようにするものです。専門の知識は要りません。</p>
     <h3>だれが何をするか</h3>
+    <p class="lead">ここから下は、<b>この画面をつくっている側の手順</b>です。見るだけの方は読み飛ばして構いません。</p>
     <p>あなたが手で入れるのは<b>クチコミだけ</b>です。数字も順位も投稿の本数も、Claudeが入れます。言葉ひとつで動きます。</p>
     <table class="whotbl">
       <tr><th>いつ</th><th>言う言葉</th><th>Claudeがすること</th></tr>
@@ -325,6 +358,7 @@ function mainKwHtml(r){
 }
 function rankColor(n){return n==null?null:(n<=3?'ao':(n<=10?'ki':'aka'))}
 function rateColor(w){return w==null?null:(w<2.5?'aka':(w<4?'ki':'ao'))}
+function rateWord(w){return w==null?'':(w<2.5?'詰まり':(w<4?'ふつう':'良い'))}
 function storeColor(r){
   const a=rateColor(calc(r).wvr), b=rankColor(bestRank(r));
   const ord={aka:0,ki:1,ao:2};
@@ -454,9 +488,11 @@ function drawList(){
       +'<span class="sm">'+r.ym.replace('-','.')+'</span></div>'
       +'<p class="state">'+stateLine(r)+'</p>'
       +'<div class="mini">'
-      +'<div><div class="l">見られた</div><div class="v">'+k.view.toLocaleString()+'</div></div>'
-      +'<div><div class="l">動いた</div><div class="v">'+k.act+'</div><div class="d fl">'+(k.tel||k.rt?'うちサイト'+k.web:'人')+'</div></div>'
-      +'<div><div class="l">サイトに行った割合</div><div class="v">'+(k.wvr!=null?k.wvr.toFixed(2)+'%':'—')+'</div><div class="d">'+dHtml(dRate(r,pr),'pt')+'</div></div>'
+      +'<div><div class="l">見られた</div><div class="v">'+k.view.toLocaleString()+'</div><div class="d fl">マップに出た回数</div></div>'
+      +'<div><div class="l">動いた</div><div class="v">'+k.act+'</div><div class="d fl">'+(k.tel||k.rt?'サイト'+k.web+'・電話'+k.tel+'・道順'+k.rt:'人')+'</div></div>'
+      +'<div><div class="l">サイトに行った割合</div><div class="v">'+(k.wvr!=null?k.wvr.toFixed(2)+'%':'—')+'</div>'
+        +(k.wvr!=null?'<div class="j '+rateColor(k.wvr)+'">'+rateWord(k.wvr)+'（目安4%以上）</div>':'')
+        +'<div class="d">'+dHtml(dRate(r,pr),'pt')+'</div></div>'
       +mainKwHtml(r)
       +'</div>'
       +(firstMove(r)
