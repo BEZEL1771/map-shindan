@@ -24,6 +24,15 @@ nav{display:flex;gap:4px;margin:18px 0 0;border-bottom:1px solid var(--rule);fle
 nav button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 12px;
  font-family:var(--gothic);font-size:14px;font-weight:700;color:var(--ink2);cursor:pointer}
 nav button.on{color:var(--ink);border-bottom-color:var(--aka)}
+.stabs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0 0;padding-bottom:2px}
+.stabs button{background:var(--paper2);border:1px solid var(--rule);border-radius:999px;
+ padding:4px 13px;font-family:var(--gothic);font-size:13px;color:var(--ink2);cursor:pointer;line-height:1.6}
+.stabs button:hover{border-color:var(--ink2)}
+.stabs button.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:700}
+.stabs button .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.stabs button.on .dot{opacity:.9}
+.dot.aka{background:var(--aka)}.dot.ki{background:var(--ki)}.dot.ao{background:var(--ao)}
+.onlyone{font-size:12.5px;color:var(--ink2);margin:14px 0 0}
 .card{background:var(--paper2);border:1px solid var(--rule);border-radius:3px;padding:20px 18px;margin:18px 0}
 h2{font-family:var(--mincho);font-size:17px;margin:0 0 10px;letter-spacing:.03em}
 h3{font-family:var(--mincho);font-size:14.5px;margin:20px 0 8px;letter-spacing:.05em}
@@ -148,6 +157,7 @@ footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--rule);font-si
     <button data-v="sheet">レポート</button>
     <button data-v="guide">使い方</button>
   </nav>
+  <div class="stabs" id="stabs"></div>
 </header>
 
 <section id="v-list">
@@ -265,7 +275,21 @@ const D=window.MAPDATA||{stores:[],records:[],acts:{}};
 const STORES=(D.stores||[]).slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ja'));
 const RECS=D.records||[];
 const ACTS=D.acts||{};
-let pickedStore=null;
+let pickedStore=null, pickStore='*';
+function shown(){return pickStore==='*'?STORES:STORES.filter(s=>s.id===pickStore)}
+function drawStabs(){
+  const box=$('stabs');
+  const col={};
+  STORES.forEach(s=>{const r=latest(s.id); col[s.id]=r?storeColor(r):null});
+  box.innerHTML='<button data-p="*"'+(pickStore==='*'?' class="on"':'')+'>全店</button>'
+    +STORES.map(s=>'<button data-p="'+s.id+'"'+(pickStore===s.id?' class="on"':'')+'>'
+      +(col[s.id]?'<span class="dot '+col[s.id]+'"></span>':'')+esc(s.name)+'</button>').join('');
+  box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+    pickStore=b.dataset.p;
+    drawStabs();drawList();drawTodo();drawRank();drawSheet();
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+}
 
 function calc(r){
   const view=+r.view||0, web=+r.web||0, tel=+r.tel||0, rt=+r.route||0;
@@ -400,21 +424,27 @@ function actWords(a){
 }
 
 function drawList(){
-  const rows=STORES.map(s=>({s,r:latest(s.id)})).filter(x=>x.r);
+  const rows=shown().map(s=>({s,r:latest(s.id)})).filter(x=>x.r);
   const box=$('cards');
   if(!rows.length){
-    $('sumTxt').textContent='まだ記録がありません。';
-    $('sumNote').textContent='';
-    box.innerHTML='';return;
+    $('sumTxt').textContent='このお店の記録はまだありません。';
+    $('sumNote').textContent='「全店」に戻すと、記録のあるお店が並びます。';
+    box.innerHTML='';$('trendCard').style.display='none';return;
   }
   const ord={aka:0,ki:1,ao:2,null:3};
   rows.forEach(x=>x.c=storeColor(x.r));
   rows.sort((a,b)=>(ord[a.c]??3)-(ord[b.c]??3));
   const nAka=rows.filter(x=>x.c==='aka').length;
-  $('sumTxt').innerHTML = nAka
-    ? (rows.length+'店のうち、いま手を打つべきなのは <b>'+nAka+'店</b> です。')
-    : (rows.length+'店とも、大きな問題は出ていません。');
-  $('sumNote').textContent = '上から順に見てください。お店をクリックすると、これまでの移り変わりが開きます。';
+  if(pickStore!=='*'){
+    const x=rows[0];
+    $('sumTxt').innerHTML = esc(x.s.name)+' は <b>'+(SGN[x.c]||'まだ判定が出ていません')+'</b> です。';
+    $('sumNote').textContent = '下に、この店のこれまでの移り変わりが出ています。「全店」に戻すと8店ぜんぶ並びます。';
+  }else{
+    $('sumTxt').innerHTML = nAka
+      ? (rows.length+'店のうち、いま手を打つべきなのは <b>'+nAka+'店</b> です。')
+      : (rows.length+'店とも、大きな問題は出ていません。');
+    $('sumNote').textContent = '上から順に見てください。お店をクリックすると、これまでの移り変わりが開きます。';
+  }
 
   box.innerHTML=rows.map(({s,r,c})=>{
     const k=calc(r), pr=prev(s.id,r.ym);
@@ -441,10 +471,12 @@ function drawList(){
       +'</div>';
   }).join('');
   box.querySelectorAll('.store').forEach(el=>el.onclick=()=>drawTrend(el.dataset.s));
+  if(pickStore!=='*')drawTrend(pickStore,true);
+  else $('trendCard').style.display='none';
 }
 
 function drawTodo(){
-  const groups=STORES.map(s=>({s,r:latest(s.id)})).filter(x=>x.r);
+  const groups=shown().map(s=>({s,r:latest(s.id)})).filter(x=>x.r);
   const ord={aka:0,ki:1,ao:2};
   groups.forEach(g=>g.c=storeColor(g.r));
   groups.sort((a,b)=>(ord[a.c]??3)-(ord[b.c]??3));
@@ -470,13 +502,13 @@ function drawTodo(){
   $('todoSum').innerHTML = all ? ('やることが <b>'+all+'件</b> 出ています。') : 'いま、やることはありません。';
 }
 
-function drawTrend(sid){
+function drawTrend(sid,quiet){
   pickedStore=sid;
   const a=recsOf(sid), card=$('trendCard');
   if(!a.length){card.style.display='none';return}
   card.style.display='block';
   $('trendTtl').textContent=sname(sid)+' の移り変わり';
-  card.scrollIntoView({behavior:'smooth',block:'start'});
+  if(!quiet)card.scrollIntoView({behavior:'smooth',block:'start'});
   const pts=a.map(r=>({ym:r.ym,w:calc(r).wvr})).filter(p=>p.w!=null);
   const svg=$('spark');
   if(pts.length<2){svg.innerHTML='<text x="8" y="22" font-size="13" fill="currentColor" opacity=".55">2か月ぶん入ると、線が出ます</text>'}
@@ -659,6 +691,7 @@ function drawSheet(){
   const yms=[...new Set(RECS.map(r=>r.ym))].sort().reverse();
   ys.innerHTML=yms.map(m=>'<option value="'+m+'">'+m.replace('-','.')+'</option>').join('')||'<option value="">—</option>';
   if(keepS&&[...ss.options].some(o=>o.value===keepS))ss.value=keepS;
+  if(pickStore!=='*'&&[...ss.options].some(o=>o.value===pickStore))ss.value=pickStore;
   if(keepY&&yms.includes(keepY))ys.value=keepY;
   const full=$('rp_kind').value==='full', rs=pickedRecs();
   $('sheetBody').innerHTML = rs.length
@@ -669,7 +702,7 @@ function drawSheet(){
 
 function rankRows(){
   const rows=[];
-  STORES.forEach(s=>{
+  shown().forEach(s=>{
     const cur=latest(s.id); if(!cur)return;
     const pr=prev(s.id,cur.ym);
     (cur.kws||[]).forEach(k=>{
@@ -736,7 +769,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.v==='rank')drawRank();
 });
 
-drawList();drawTodo();drawSheet();
+drawStabs();drawList();drawTodo();drawSheet();
 $('built').textContent='この画面の数字は '+(D.builtAt||'—')+' 時点のものです。読むだけの画面です。';
 </script>
 </body>
